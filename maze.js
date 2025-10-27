@@ -15,15 +15,31 @@ class Cell {
             left: true,
         };
         this.visited = false;
+        // order in which this cell was visited (for visualization)
+        this.visitOrder = -1;
     }
 
-    draw(ctx, cellWidth) {
+    // maxOrder is optional: when provided we use it for a color gradient
+    draw(ctx, cellWidth, maxOrder) {
         ctx.strokeStyle = '#000000';
         ctx.lineWidth = 4;
         ctx.beginPath();
 
         const px = this.x * cellWidth;
         const py = this.y * cellWidth;
+
+        // Fill visited cells with a soft color based on visit order
+        if (this.visited && this.visitOrder >= 0 && typeof maxOrder === 'number' && maxOrder > 0) {
+            const t = this.visitOrder / maxOrder; // 0..1
+            // hue moves across the spectrum for a vibrant look
+            const hue = Math.floor(t * 360);
+            ctx.fillStyle = `hsl(${hue}, 70%, 90%)`;
+            ctx.fillRect(px, py, cellWidth, cellWidth);
+        } else {
+            // unvisited or missing order - white background
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(px, py, cellWidth, cellWidth);
+        }
 
         ctx.moveTo(px, py);
 
@@ -126,13 +142,16 @@ class Cell {
 }
 
 class Maze {
-    constructor(cols, rows, canvas) {
+    // randomnessPercent: number (0-100) - chance to pick a random stack element instead of top
+    constructor(cols, rows, canvas, randomnessPercent = 25) {
         this.grid = [];
         this.cols = cols;
         this.rows = rows;
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
         this.cellWidth = canvas.width / cols;
+        this.randomnessProbability = Math.max(0, Math.min(1, randomnessPercent / 100));
+        this.visitCounter = 0;
         this.initializeGrid();
     }
 
@@ -148,7 +167,8 @@ class Maze {
     draw() {
         for (let i = 0; i < this.rows; i += 1) {
             for (let j = 0; j < this.cols; j += 1) {
-                this.grid[i][j].draw(this.ctx, this.cellWidth);
+                // pass total cell count as maxOrder for the gradient
+                this.grid[i][j].draw(this.ctx, this.cellWidth, this.rows * this.cols);
             }
         }
     }
@@ -160,6 +180,7 @@ class Maze {
         let stack = [];
 
         currentCell.visited = true;
+        currentCell.visitOrder = this.visitCounter++;
 
         // Get unvisited neighbors
         // If there are unvisited neighbors:
@@ -178,8 +199,16 @@ class Maze {
                 stack.push(currentCell);
                 currentCell = randomNeighborCell;
                 currentCell.visited = true;
+                currentCell.visitOrder = this.visitCounter++;
             } else {
-                currentCell = stack.pop();
+                if (stack.length === 0) {
+                    currentCell = null;
+                } else if (Math.random() < this.randomnessProbability) {
+                    const randIndex = randomInteger(0, stack.length);
+                    currentCell = stack.splice(randIndex, 1)[0];
+                } else {
+                    currentCell = stack.pop();
+                }
             }
         }
     }
@@ -187,7 +216,8 @@ class Maze {
 
 document.addEventListener('DOMContentLoaded', () => {
     const canvas = document.getElementById('canvas');
-    const maze = new Maze(20, 20, canvas);
+    // pass the randomness percent as the 4th parameter 
+    const maze = new Maze(20, 20, canvas, 25);
 
     // TODO: Fjern nogle af væggene på en smart måde.
     maze.generate();
