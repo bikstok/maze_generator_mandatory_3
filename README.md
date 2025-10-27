@@ -24,6 +24,8 @@ Dine to opgaver er:
    recursive backtracking. For eksempel kunne du tilføje et element fra [recursive
    division algorithm][rec-div-algo]. Du må gerne vibe-kode den her del.
 
+   Der er generet farve ud fra områder besøgt.
+
 [rec-div-algo]: https://weblog.jamisbuck.org/2011/1/12/maze-generation-recursive-division-algorithm
 
 ## Tekniske krav
@@ -51,3 +53,6 @@ påvirker labyrintens udseende og kompleksitet.
 
 Reload siden når du laver ændringer. Måske skal du "hard-reloade" (Ctrl + Shift + R)
 hvis JavaScript'en ikke genindlæser, fordi den ligger cachet i sin egen fil.
+
+
+##
